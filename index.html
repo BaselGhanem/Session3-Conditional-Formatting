@@ -4,31 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>X Academy - Conditional Formatting Masterclass</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <script>
+        // 🎨 إعدادات ألوان وخطوط Tailwind الخاصة بالموقع
         tailwind.config = {
             darkMode: false,
             theme: {
                 extend: {
                     colors: {
-                        'x-primary': '#C4314B',
-                        'x-primary-dark': '#9A1B32',
-                        'x-secondary': '#fbbf24',
-                        'excel-green': '#1D6F42',
-                        'gold': '#FFD700',
-                        'warm-bg': '#fff1f2'
+                        'x-primary': '#C4314B', // اللون الرئيسي (أحمر وردي)
+                        'x-primary-dark': '#9A1B32', // اللون الغامق
+                        'x-secondary': '#fbbf24', // اللون الثانوي (أصفر)
+                        'excel-green': '#1D6F42', // لون الاكسل الأخضر
+                        'gold': '#FFD700', // لون الذهب للشهادة
+                        'warm-bg': '#fff1f2' // لون الخلفية الفاتح
                     },
-                    fontFamily: { sans: ['Tajawal', 'ui-sans-serif', 'system-ui'] },
+                    fontFamily: { sans: ['Tajawal', 'ui-sans-serif', 'system-ui'] }, // الخط المستخدم
+                    // 🎬 تعريف الحركات (Animations)
                     animation: {
-                        'fade-in': 'fadeIn 0.6s ease-out',
-                        'pulse-glow': 'pulseGlow 2s infinite',
-                        'float': 'float 4s ease-in-out infinite',
-                        'pop': 'pop 0.3s ease-out'
+                        'fade-in': 'fadeIn 0.6s ease-out', // ظهور ناعم
+                        'pulse-glow': 'pulseGlow 2s infinite', // وميض
+                        'float': 'float 4s ease-in-out infinite', // طفو
+                        'pop': 'pop 0.3s ease-out' // قفزة سريعة (للنوافذ)
                     },
+                    // تفاصيل الحركات (كيف تتحرك العناصر)
                     keyframes: {
                         fadeIn: { '0%': { opacity: '0', transform: 'translateY(15px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
                         pulseGlow: { '0%, 100%': { opacity: '1', boxShadow: '0 0 5px rgba(196, 49, 75, 0.3)' }, '50%': { opacity: '0.8', boxShadow: '0 0 20px rgba(196, 49, 75, 0.6)' } },
@@ -41,25 +45,33 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <style>
+        /* 🎨 تنسيقات CSS إضافية مخصصة */
         body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #fff1f2 0%, #fff 100%); min-height: 100vh; }
+        
+        /* شكل الزر لما يكون فعال في القائمة الجانبية */
         .active-link { background: linear-gradient(90deg, #C4314B, #be123c) !important; color: white !important; box-shadow: 0 4px 15px rgba(196, 49, 75, 0.4); transform: scale(1.02); }
+        
+        /* تأثير الزجاج الشفاف للنوافذ والقوائم */
         .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        
+        /* الخلفية السوداء الشفافة ورا النوافذ المنبثقة */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 9999; animation: fadeIn 0.3s; }
+        
+        /* رسائل التنبيه (Toast) اللي بتطلع فوق */
         .toast { background: white; padding: 12px 24px; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; font-weight: bold; display: flex; gap: 10px; align-items: center; border: 1px solid #e5e7eb; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
         .toast.show { opacity: 1; transform: translateY(0) translateX(-50%); }
         .toast.success { border-right: 5px solid #107c41; }
         .toast.error { border-right: 5px solid #ef4444; }
         
+        /* تنسيق جداول الاكسل داخل المحاكيات */
         .excel-table { border-collapse: separate; border-spacing: 0; width: 100%; background: white; font-family: monospace; font-size: 0.85rem; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
         .excel-table td, .excel-table th { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; padding: 8px; text-align: center; position: relative; }
         .excel-table th { background: #f9fafb; color: #374151; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
-        .cond-bar { position: absolute; bottom: 0; left: 0; height: 100%; opacity: 0.3; background: #C4314B; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 0; }
-        .cell-content { position: relative; z-index: 1; }
         
-        #certificate-content { background: white !important; color: #1f2937 !important; border: 10px double #C4314B !important; box-shadow: inset 0 0 20px rgba(0,0,0,0.05); }
-        #certificate-content h1, #certificate-content h2, #certificate-content p { letter-spacing: normal !important; transform: none !important; }
-
-        /* Gender Selection Styles */
+        /* شريط البيانات الأحمر داخل الخلايا (Data Bar) */
+        .cond-bar { position: absolute; bottom: 0; left: 0; height: 100%; opacity: 0.3; background: #C4314B; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 0; }
+        
+        /* تنسيق بطاقات اختيار الجنس */
         .gender-card { cursor: pointer; border: 2px solid transparent; transition: 0.3s; }
         .gender-card.selected { border-color: #C4314B; background-color: #fff1f2; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(196, 49, 75, 0.15); }
     </style>
@@ -187,22 +199,27 @@
     </div>
 
     <script>
+        // 1. حالة التطبيق (State): هون بنخزن البيانات المتغيرة
         const appState = { 
-            lang: 'ar', 
-            gender: 'male', 
-            currentSection: 'hero', 
-            completedSections: new Set(), 
-            userName: null, 
-            tempSelection: null,
-            xp: 0
+            lang: 'ar',          // اللغة الحالية
+            gender: 'male',      // الجنس (ذكر افتراضي)
+            currentSection: 'hero', // القسم المعروض حاليا
+            completedSections: new Set(), // الدروس المكتملة
+            userName: null,      // اسم المستخدم
+            tempSelection: null, // خيار المستخدم المؤقت قبل التأكيد
+            xp: 0                // نقاط الخبرة (ممكن نستخدمها مستقبلا)
         };
 
+        // 2. دالة مساعدة لاختيار الكلمة المناسبة للجنس
+        // g('كلمة للشب', 'كلمة للبنت')
         const g = (male, female) => appState.gender === 'female' ? female : male;
 
+        // 3. قاعدة بيانات النصوص (الترجمة)
         const t = {
             ar: {
                 brand: { name: 'اكس اكاديمي', slogan: 'تعلم التنسيق الشرطي باحترافية' },
                 modal: { t: 'يا هلا بالنشامى!', d: 'اختر هويتك وسجل اسمك لنبدأ الرحلة.', p: 'اسمك الكريم هون..', b: 'يلا نبلش 🚀' },
+                // ... (باقي النصوص العربية كما هي) ...
                 hero: { 
                     title: 'التنسيق الشرطي (Conditional Formatting)', 
                     sub: 'الالوان اللي بتحكي قصة', 
@@ -214,21 +231,23 @@
                 },
                 nav: { hero: 'الاستقبال', p1: '1. الأساسيات والهايلايت', p2: '2. شوف الداتا (Visuals)', p3: '3. ملعب الكبار (Formulas)', p4: '4. نصائح من السوق', quiz: 'تحدي الألوان' },
                 lessons: {
+                    // تعريف كل درس: العنوان، الشرح، النقاط، السيناريو، الخيارات
                     'basics_rules': { 
                         t: '1.1 القواعد الجاهزة (Highlight Rules)', 
                         d: 'الداتا الناشفة بتوجع الراس، لّونها عشان تفهمها.',
                         p: ['Greater/Less Than: يعني "يا اكسل، أي رقم فوق الـ 1000 اضويه احمر".', 'Text Contains: عشان تلاقي كلمة "تأخير" بين مليون كلمة وتلونها أصفر.', 'Between: للرواتب او القيم اللي بالنص.', 'Duplicate Values: كنز! بيكفش التكرار وبيمسح فيه الأرض.'],
                         s: 'عندك عمود مبيعات، بدك تلون اي رقم اقل من 1000 عشان تعرف الخطر.',
-                        o: ['Highlight > Less Than > 1000', 'Highlight > Greater Than > 1000', 'Data Bars'],
+                        o: ['Highlight | Less Than | 1000', 'Highlight | Greater Than | 1000', 'Data Bars'],
                         realExample: 'تلوين فواتير الزباين اللي قيمتها عالية جداً عشان نعطيهم اهتمام.',
                         extra: 'مكانها: Home Tab > Conditional Formatting.'
                     },
+                    // ... (باقي الدروس) ...
                     'basics_top': { 
                         t: '1.2 الترتيب والأولويات (Top/Bottom)', 
                         d: 'مين الشاطر ومين الكسلان؟',
                         p: ['Top 10 Items: بيطلعلك افضل 10 مبيعات فوراً.', 'Bottom 10%: بيمسك اضعف اداء، هدول هم المشكلة.', 'Above/Below Average: ممتاز للـ KPI، بدون ما تحسب المتوسط الاكسل بعمله عنك.'],
                         s: 'المدير طلب منك "أفضل 10 مبيعات" بالتقرير فوراً.',
-                        o: ['Top/Bottom Rules > Top 10 Items', 'Highlight > Greater Than', 'Sort'],
+                        o: ['Top/Bottom Rules | Top 10 Items', 'Highlight | Greater Than', 'Sort'],
                         realExample: 'معرفة أعلى 10 طلاب في العلامات لتكريمهم.',
                         extra: 'ما حدا فاضي يعد ويفتح أرقام، المدير بده يشوف المشكلة من أول نظرة.'
                     },
@@ -255,7 +274,7 @@
                         d: 'هون اللعب الصح يا باسل.',
                         p: ['لما القواعد الجاهزة ما تكفي، بنكتب معادلة.', 'مثال: =A2<B2 (عشان تقارن المبيعات بالهدف).', 'الاكسل بيفحص كل صف لحاله، اذا المعادلة صح بلون.', 'لا تنسى علامة اليساوي = في بداية المعادلة.'],
                         s: 'بدك تلون المبيعات اللي "أقل من الهدف" (Target) باللون الأحمر.',
-                        o: ['New Rule > Use a formula > =Sales<Target', 'Highlight > Less Than', 'Icon Sets'],
+                        o: ['New Rule | Use a formula | =Sales<Target', 'Highlight | Less Than', 'Icon Sets'],
                         realExample: 'مقارنة المخزون الحالي بحد الطلب.',
                         extra: 'تأكد انك ما ثبتت الخلية بـ $ عشان يمشي على كل العمود.'
                     },
@@ -296,7 +315,7 @@
                     qs: [
                         {t: 'شو الفايدة الرئيسية من Conditional Formatting؟', o: ['Just decoration', 'Spot patterns/issues visually & fast', 'Change font type']},
                         {t: 'وين بتلاقي زر Conditional Formatting؟', o: ['Insert Tab', 'Data Tab', 'Home Tab']},
-                        {t: 'عشان تلون القيم المكررة (Duplicate)، أي خيار بتختار؟', o: ['Highlight Rules > Duplicate Values', 'Data Bars', 'Top 10 Items']},
+                        {t: 'عشان تلون القيم المكررة (Duplicate)، أي خيار بتختار؟', o: ['Highlight Rules | Duplicate Values', 'Data Bars', 'Top 10 Items']},
                         {t: 'في الـ Data Bars، شو التيب الاحترافي؟', o: ['Black color', 'Hide numbers (Show Bar Only)', 'Use 3 colors']},
                         {t: 'شو المعادلة عشان تلون التواريخ اللي فاتت (انتهت)؟', o: ['= A2 > TODAY()', '= A2 < TODAY()', '= TODAY()']},
                         {t: 'اذا بدك تلون بناءً على شرطين (المنطقة عمان والمبيعات قليلة)، شو بتستخدم؟', o: ['OR', 'AND', 'IF']}
@@ -304,6 +323,7 @@
                 }
             },
             en: {
+                // ... (الترجمة الإنجليزية) ...
                 brand: { name: 'X Academy', slogan: 'Master Conditional Formatting' },
                 modal: { t: 'Hala Habibi!', d: 'Choose your profile & enter your name.', p: 'Your Name here...', b: 'Yalla Let\'s Go 🚀' },
                 hero: { 
@@ -408,6 +428,7 @@
             }
         };
 
+        // 4. إعدادات الدروس: الجواب الصحيح والأيقونة ونوع المحاكي
         const lessonsConfig = {
             'basics_rules': { correct: 'opt1', icon: 'paintbrush', type: 'basics' },
             'basics_top': { correct: 'opt1', icon: 'bar-chart', type: 'basics' },
@@ -418,21 +439,25 @@
             'pro_tips': { correct: 'opt2', icon: 'lightbulb', type: 'none' }
         };
 
+        // 5. دالة التشغيل عند بدء الموقع (Entry Point)
         window.onload = () => {
             updateStaticText();
-            showNameModal();
+            showNameModal(); // اظهار نافذة الدخول
             lucide.createIcons();
+            // تجهيز التاريخ لشهادة التخرج
             const today = new Date();
             const ukDate = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()}`;
             document.getElementById('cert-date').textContent = ukDate;
         };
 
+        // تغيير الجنس وتحديث الواجهة
         function setGender(g) {
             appState.gender = g;
             document.querySelectorAll('.gender-card').forEach(el => el.classList.remove('selected'));
             document.getElementById(`g-${g}`).classList.add('selected');
         }
 
+        // تغيير اللغة (عربي / انجليزي)
         function toggleLanguage() {
             appState.lang = appState.lang === 'ar' ? 'en' : 'ar';
             document.documentElement.lang = appState.lang;
@@ -442,6 +467,7 @@
             renderContent(appState.currentSection);
         }
 
+        // تحديث النصوص الثابتة بناءً على الحالة
         function updateStaticText() {
             const T = t[appState.lang];
             const isAr = appState.lang === 'ar';
@@ -452,6 +478,7 @@
             document.getElementById('user-name').placeholder = T.modal.p;
             document.getElementById('modal-btn').textContent = T.modal.b;
             
+            // تخصيص الترحيب حسب الجنس
             if(appState.userName) {
                 const welcomeMsg = isAr 
                     ? `${g('نورت يا', 'نورتي يا')} ${appState.userName}`
@@ -461,9 +488,11 @@
                 document.getElementById('cert-name').textContent = appState.userName;
             }
             
+            // تحديث دائرة التقدم
             document.getElementById('progress-text').textContent = Math.round((appState.completedSections.size / 7) * 100) + '%';
             document.getElementById('progress-label').textContent = T.common.progress;
             
+            // تحديث نصوص الشهادة
             const certTitle = isAr
                 ? `شهادة "${g('نشمي','نشمية')}" في التنسيق`
                 : T.common.cert.h;
@@ -472,6 +501,7 @@
             document.getElementById('cert-desc').innerHTML = T.common.cert.d;
             document.getElementById('cert-badge-text').textContent = T.common.cert.badge;
 
+            // تحديث اللوجو (الشعار)
             let logoHTML = '';
             if (isAr) {
                 logoHTML = `<span class="text-x-primary-dark">اكس</span> <span class="text-x-primary">اكاديمي</span>`;
@@ -485,6 +515,7 @@
             document.getElementById('cert-branding').innerHTML = document.getElementById('modal-branding').innerHTML;
         }
         
+        // دالة اظهار واجهة تسجيل الدخول
         function showNameModal() {
             document.getElementById('name-modal').style.display = 'flex';
             document.getElementById('name-form').addEventListener('submit', (e) => {
@@ -501,6 +532,7 @@
             });
         }
 
+        // رسم القائمة الجانبية (Navigation)
         function renderNav() {
             const T = t[appState.lang].nav;
             const L = t[appState.lang].lessons;
@@ -516,6 +548,7 @@
                 </button>`;
             };
 
+            // اضافة الأزرار للقائمة
             nav.innerHTML += createBtn('hero', T.hero, 'home');
             
             nav.innerHTML += `<div class="text-xs font-black text-gray-400 mt-6 mb-3 uppercase px-3 tracking-wider">${T.p1}</div>`;
@@ -537,6 +570,7 @@
             lucide.createIcons();
         }
 
+        // تحديث شريط التقدم الدائري
         function updateProgress() {
             const pct = Math.round((appState.completedSections.size / 7) * 100);
             const circle = document.getElementById('progress-circle');
@@ -544,6 +578,7 @@
             document.getElementById('progress-text').textContent = pct + '%';
         }
 
+        // الموجه الرئيسي: بيقرر أي شاشة يعرض (Hero, Lesson, Quiz)
         function renderContent(key) {
             appState.currentSection = key; 
             appState.tempSelection = null;
@@ -554,20 +589,23 @@
             else if(key === 'quiz') container.innerHTML = renderQuiz();
             else container.innerHTML = renderLesson(key);
             
-            void container.offsetWidth; 
+            void container.offsetWidth; // Trigger reflow لاعادة تفعيل الأنيميشن
             container.classList.add('animate-fade-in');
             renderNav(); 
             lucide.createIcons();
             
+            // تفعيل المحاكي المناسب لنوع الدرس
             const type = lessonsConfig[key]?.type;
             if(type === 'basics') initBasicsSim(key);
             if(type === 'visuals') initVisualsSim(key);
             if(type === 'formulas') initFormulasSim(key);
         }
 
+        // رسم شاشة الاستقبال (Hero)
         function renderHero() {
             const T = t[appState.lang].hero;
             const isAr = appState.lang === 'ar';
+            // تخصيص النص بناءً على الجنس
             const welcomeText = isAr 
                 ? `${g('نورت يا', 'نورتي يا')} <span class="text-x-primary font-bold px-2">${appState.userName||''}</span>`
                 : `${T.welcome} <span class="text-x-primary font-bold px-2">${appState.userName||''}</span>`;
@@ -601,12 +639,14 @@
             `;
         }
 
+        // رسم شاشة الدرس (Lesson)
         function renderLesson(key) {
             const T = t[appState.lang].common;
             const L = t[appState.lang].lessons[key];
             const isDone = appState.completedSections.has(key);
             const isAr = appState.lang === 'ar';
             
+            // معالجة النصوص للمؤنث
             let description = L.d;
             let scenario = L.s;
             let pPoints = [...L.p];
@@ -616,6 +656,7 @@
                 scenario = scenario.replace(/طلب منك/g, g('طلب منك', 'طلب منكِ')).replace(/بدك/g, g('بدك', 'بدكِ'));
             }
 
+            // انشاء أزرار الخيارات
             const optionsHTML = L.o.map((optText, idx) => `
                 <button onclick="selectOption('${key}', 'opt${idx+1}')" id="btn-opt${idx+1}" 
                         class="option-btn w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-transparent bg-gray-50 hover:bg-white hover:border-gray-200 hover:shadow-lg transition-all transform hover:-translate-y-0.5 group">
@@ -675,7 +716,8 @@
             `;
         }
 
-        // --- SIMULATORS ---
+        // --- دوال المحاكيات (Simulators) ---
+        // 1. محاكي الأساسيات (Grid)
         function initBasicsSim(key) {
             const container = document.getElementById(`sim-container-${key}`);
             const data = [500, 1200, 800, 1200, 'Late', 950, 2000, 300, 1200];
@@ -696,14 +738,17 @@
         function applyBasics(key, type) {
             document.querySelectorAll(`#sim-grid-${key} .cell`).forEach(el => {
                 const val = el.dataset.val;
+                // تصفير الستايل
                 el.className = 'cell border rounded-lg p-3 text-center text-sm relative font-mono text-gray-700 bg-white transition-all duration-300 flex items-center justify-center h-12 shadow-sm';
                 
+                // تطبيق الشرط
                 if (type === 'gt' && parseInt(val) > 1000) el.classList.add('bg-red-100', 'text-red-700', 'border-red-300', 'font-bold');
                 if (type === 'dup' && val == '1200') el.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300', 'font-bold');
                 if (type === 'txt' && val === 'Late') el.classList.add('bg-yellow-100', 'text-yellow-700', 'border-yellow-300', 'font-bold');
             });
         }
 
+        // 2. محاكي البصريات (Bars/Icons)
         function initVisualsSim(key) {
              const container = document.getElementById(`sim-container-${key}`);
              const data = [1000, 500, 1500, 200, 800];
@@ -753,6 +798,7 @@
             });
         }
 
+        // 3. محاكي المعادلات
         function initFormulasSim(key) {
              const container = document.getElementById(`sim-container-${key}`);
              const S = t[appState.lang].sim;
@@ -799,6 +845,7 @@
         }
 
 
+        // اختيار الاجابة في الدرس
         function selectOption(key, optId) {
             appState.tempSelection = optId;
             document.querySelectorAll(`#options-${key} button`).forEach(b => {
@@ -810,21 +857,26 @@
             btn.classList.add('border-x-primary', 'bg-rose-50', 'scale-105', 'shadow-md');
         }
 
+        // 🎯 التحقق من الاجابة وعرض النافذة المنبثقة
         function verify(key) {
             const opt = appState.tempSelection;
             const config = lessonsConfig[key];
             const isAr = appState.lang === 'ar';
+            
+            // اذا ما اختار اشي
             if(!opt) { showToast(t[appState.lang].common.wrong, 'error'); return; }
             
             if(opt === config.correct) {
-                // Dynamic Praise
+                // الاجابة صحيحة
                 const praise = isAr ? g('وحش! إجابة مية مية.', 'نشمية! إجابة مية مية.') : t.en.common.correct;
                 showToast(praise, 'success');
                 appState.completedSections.add(key);
-                document.getElementById(`actions-${key}`).classList.add('hidden');
-                document.getElementById(`next-container-${key}`).classList.remove('hidden'); // Reveal fallback button
                 
-                // --- TRIGGER SUCCESS MODAL HERE ---
+                // اخفاء زر التحقق
+                document.getElementById(`actions-${key}`).classList.add('hidden');
+                document.getElementById(`next-container-${key}`).classList.remove('hidden'); 
+                
+                // --- تجهيز واظهار النافذة المنبثقة (Popup) ---
                 const T = t[appState.lang].common;
                 const L = t[appState.lang].lessons[key];
                 
@@ -840,22 +892,24 @@
                 const nextBtnText = T.next;
                 document.getElementById('txt-next-btn').textContent = nextBtnText;
                 
-                // Handle Arrow Direction
+                // تعديل اتجاه السهم حسب اللغة
                 const icon = document.getElementById('icon-next-btn');
                 icon.setAttribute('data-lucide', isAr ? 'arrow-left' : 'arrow-right');
                 
-                // Button Action
+                // تفعيل زر التالي
                 const nextBtn = document.getElementById('btn-next-lesson');
                 nextBtn.onclick = () => {
                      document.getElementById('success-modal').style.display = 'none';
                      nextLesson(key);
                 };
 
+                // اظهار النافذة
                 document.getElementById('success-modal').style.display = 'flex';
                 confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 }, colors: ['#C4314B', '#fbbf24'] });
                 updateStaticText(); 
                 lucide.createIcons();
             } else {
+                // الاجابة خطأ
                 const fail = isAr ? g('يا رجل وحد الله.. غلط.', 'يا أختي صلي عالنبي.. غلط.') : t.en.common.wrong;
                 showToast(fail, 'error');
                 const btn = document.getElementById(`btn-${opt}`);
@@ -867,12 +921,14 @@
             }
         }
 
+        // الانتقال للدرس التالي
         function nextLesson(curr) {
             const keys = ['hero', ...Object.keys(lessonsConfig), 'quiz'];
             const idx = keys.indexOf(curr);
             if(idx < keys.length-1) renderContent(keys[idx+1]);
         }
 
+        // رسم الكويز النهائي
         function renderQuiz() {
             const Q = t[appState.lang].quiz;
             return `
@@ -898,9 +954,10 @@
             `;
         }
 
+        // تسليم الكويز
         function submitQuiz() {
             let score = 0;
-            const answers = [1, 2, 0, 1, 1, 1]; 
+            const answers = [1, 2, 0, 1, 1, 1]; // الاجابات الصحيحة
             for(let i=0; i<6; i++) {
                 const options = document.getElementsByName(`q${i}`);
                 if(options[answers[i]] && options[answers[i]].checked) score++;
@@ -909,6 +966,7 @@
             const isAr = appState.lang === 'ar';
 
             if(score >= 4) {
+                // نجاح
                 appState.completedSections.add('quiz');
                 showToast(isAr ? `نجحت ${g('يا كبير','يا كبيرة')}! النتيجة: ${score}/6` : `Success! Score: ${score}/6`, 'success');
                 document.getElementById('content-container').innerHTML = `
@@ -925,10 +983,12 @@
                 lucide.createIcons();
                 confetti({ particleCount: 150, spread: 100, colors: ['#C4314B', '#fbbf24', '#ffffff'] });
             } else {
+                // رسوب
                 showToast(`النتيجة: ${score}/6. ${isAr ? 'لسا بدك شدة حيل!' : 'Try again!'}`, 'error');
             }
         }
 
+        // اظهار رسالة تنبيه صغيرة (Toast)
         function showToast(m, type) {
             const el = document.createElement('div'); 
             el.className = `toast ${type}`;
@@ -939,6 +999,7 @@
             setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3000);
         }
 
+        // تحميل الشهادة كصورة
         function downloadCertificate() {
             const certificateElement = document.getElementById('certificate-content');
             certificateElement.style.display = 'block';
