@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X Academy - Conditional Formatting Masterclass</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: false,
+            theme: {
+                extend: {
+                    colors: {
+                        'x-primary': '#C4314B',
+                        'x-primary-dark': '#9A1B32',
+                        'x-secondary': '#fbbf24',
+                        'excel-green': '#1D6F42',
+                        'gold': '#FFD700',
+                        'warm-bg': '#fff1f2'
+                    },
+                    fontFamily: { sans: ['Tajawal', 'ui-sans-serif', 'system-ui'] },
+                    animation: {
+                        'fade-in': 'fadeIn 0.6s ease-out',
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                        'pop': 'pop 0.3s ease-out'
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0', transform: 'translateY(15px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        pulseGlow: { '0%, 100%': { opacity: '1', boxShadow: '0 0 5px rgba(196, 49, 75, 0.3)' }, '50%': { opacity: '0.8', boxShadow: '0 0 20px rgba(196, 49, 75, 0.6)' } },
+                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+                        pop: { '0%': { transform: 'scale(0.95)' }, '50%': { transform: 'scale(1.05)' }, '100%': { transform: 'scale(1)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, #fff1f2 0%, #fff 100%); min-height: 100vh; }
+        .active-link { background: linear-gradient(90deg, #C4314B, #be123c) !important; color: white !important; box-shadow: 0 4px 15px rgba(196, 49, 75, 0.4); transform: scale(1.02); }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 9999; animation: fadeIn 0.3s; }
+        .toast { background: white; padding: 12px 24px; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; font-weight: bold; display: flex; gap: 10px; align-items: center; border: 1px solid #e5e7eb; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateY(0) translateX(-50%); }
+        .toast.success { border-right: 5px solid #107c41; }
+        .toast.error { border-right: 5px solid #ef4444; }
+        
+        .excel-table { border-collapse: separate; border-spacing: 0; width: 100%; background: white; font-family: monospace; font-size: 0.85rem; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .excel-table td, .excel-table th { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; padding: 8px; text-align: center; position: relative; }
+        .excel-table th { background: #f9fafb; color: #374151; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cond-bar { position: absolute; bottom: 0; left: 0; height: 100%; opacity: 0.3; background: #C4314B; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 0; }
+        .cell-content { position: relative; z-index: 1; }
+        
+        #certificate-content { background: white !important; color: #1f2937 !important; border: 10px double #C4314B !important; box-shadow: inset 0 0 20px rgba(0,0,0,0.05); }
+        #certificate-content h1, #certificate-content h2, #certificate-content p { letter-spacing: normal !important; transform: none !important; }
+
+        /* Gender Selection Styles */
+        .gender-card { cursor: pointer; border: 2px solid transparent; transition: 0.3s; }
+        .gender-card.selected { border-color: #C4314B; background-color: #fff1f2; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(196, 49, 75, 0.15); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800">
+
+    <div id="name-modal" class="modal-overlay" style="display: none;">
+        <div class="glass-panel p-10 rounded-3xl max-w-lg w-full text-center shadow-2xl animate-pop">
+            <div id="modal-branding" class="mb-4 animate-float flex flex-col justify-center items-center gap-1 drop-shadow-sm"></div>
+            
+            <h2 id="modal-title" class="text-3xl font-black mb-3 text-gray-800"></h2>
+            <p id="modal-desc" class="text-gray-600 mb-6 text-lg"></p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="gender-card bg-gray-50 p-4 rounded-2xl flex flex-col items-center gap-2 group selected" id="g-male" onclick="setGender('male')">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-2xl group-hover:scale-110 transition">👨🏻</div>
+                    <span class="font-bold text-gray-700">شب / نشمي</span>
+                </div>
+                <div class="gender-card bg-gray-50 p-4 rounded-2xl flex flex-col items-center gap-2 group" id="g-female" onclick="setGender('female')">
+                    <div class="w-12 h-12 bg-pink-100 rounded-full flex items-center justify-center text-2xl group-hover:scale-110 transition">👩🏻</div>
+                    <span class="font-bold text-gray-700">صبية / نشمية</span>
+                </div>
+            </div>
+
+            <form id="name-form" class="space-y-5">
+                <div class="relative">
+                    <input type="text" id="user-name" class="w-full p-4 rounded-2xl border-2 bg-gray-50/50 text-center text-xl font-bold focus:border-x-primary outline-none transition-all focus:bg-white focus:shadow-lg" required autofocus>
+                </div>
+                <button type="submit" id="modal-btn" class="w-full bg-gradient-to-r from-x-primary to-rose-600 hover:from-x-primary-dark hover:to-rose-700 text-white font-bold py-4 rounded-2xl transition shadow-lg hover:shadow-xl hover:-translate-y-1 text-lg"></button>
+            </form>
+        </div>
+    </div>
+
+    <div id="success-modal" class="modal-overlay" style="display: none;">
+        <div class="glass-panel p-8 rounded-3xl max-w-2xl w-full text-center shadow-2xl animate-pop relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-x-secondary to-x-primary"></div>
+            
+            <i data-lucide="party-popper" class="w-16 h-16 text-x-secondary mx-auto mb-4 animate-bounce"></i>
+            
+            <h2 id="success-title" class="text-3xl font-black mb-6 text-gray-900"></h2>
+            
+            <div class="grid md:grid-cols-2 gap-4 text-start mb-8">
+                <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-100 shadow-sm hover:shadow-md transition">
+                    <h5 class="font-bold text-emerald-800 mb-2 flex gap-2 items-center text-sm uppercase tracking-wide">
+                        <div class="bg-white p-1 rounded-full"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+                        <span id="lbl-market"></span>
+                    </h5>
+                    <p id="txt-market" class="text-sm text-gray-700 leading-relaxed font-medium"></p>
+                </div>
+                <div class="bg-violet-50 p-5 rounded-2xl border border-violet-100 shadow-sm hover:shadow-md transition">
+                    <h5 class="font-bold text-violet-800 mb-2 flex gap-2 items-center text-sm uppercase tracking-wide">
+                        <div class="bg-white p-1 rounded-full"><i data-lucide="lightbulb" class="w-4 h-4"></i></div>
+                        <span id="lbl-tip"></span>
+                    </h5>
+                    <p id="txt-tip" class="text-sm text-gray-700 leading-relaxed font-medium"></p>
+                </div>
+            </div>
+
+            <button id="btn-next-lesson" class="w-full bg-gradient-to-r from-x-primary to-rose-600 hover:from-x-primary-dark hover:to-rose-700 text-white font-bold py-4 rounded-2xl shadow-lg transition transform hover:-translate-y-1 flex justify-center items-center gap-2 text-lg">
+                <span id="txt-next-btn"></span> <i id="icon-next-btn" data-lucide="arrow-left"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <header class="sticky top-0 z-40 glass-panel shadow-sm border-b border-gray-100/50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" onclick="renderContent('hero')" class="flex items-center gap-3 group">
+                <div id="header-branding" class="flex items-center gap-2 font-black tracking-tighter text-2xl md:text-3xl group-hover:scale-105 transition duration-300"></div>
+            </a>
+            <div class="flex items-center gap-4">
+                <span id="header-username" class="hidden md:block font-bold text-sm text-x-primary bg-rose-100/80 px-4 py-2 rounded-full border border-rose-200"></span>
+                <button onclick="toggleLanguage()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-sm font-bold flex gap-2 transition hover:shadow-md items-center">
+                    <i data-lucide="languages" class="w-4 h-4 text-gray-500"></i> <span id="lang-text">EN</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto flex flex-col lg:flex-row p-6 gap-8 mt-4 flex-grow w-full">
+        <aside class="w-full lg:w-80 bg-white p-6 rounded-3xl shadow-xl border border-gray-100 h-fit lg:sticky lg:top-28 max-h-[85vh] overflow-y-auto custom-scrollbar">
+            <div class="mb-8 text-center relative">
+                <div class="inline-block relative w-24 h-24">
+                    <svg class="w-full h-full transform -rotate-90 drop-shadow-lg">
+                        <circle cx="48" cy="48" r="42" fill="none" stroke="#f3f4f6" stroke-width="8" stroke-linecap="round"/>
+                        <circle id="progress-circle" cx="48" cy="48" r="42" fill="none" stroke="#C4314B" stroke-width="8" stroke-dasharray="264" stroke-dashoffset="264" style="transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)" stroke-linecap="round"/>
+                    </svg>
+                    <span id="progress-text" class="absolute inset-0 flex items-center justify-center font-black text-2xl text-gray-800">0%</span>
+                </div>
+                <p id="progress-label" class="text-sm font-bold mt-3 text-gray-400 uppercase tracking-wide"></p>
+            </div>
+            <nav id="lesson-nav" class="space-y-2"></nav>
+        </aside>
+
+        <section id="content-container" class="flex-grow bg-white p-8 sm:p-10 rounded-3xl shadow-xl border border-gray-100 min-h-[70vh] animate-fade-in relative overflow-hidden">
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-rose-50 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+        </section>
+    </main>
+
+    <div id="certificate-modal" style="display: none;" class="modal-overlay">
+        <div id="certificate-content" dir="rtl" class="bg-white p-12 rounded-2xl max-w-4xl w-full text-center relative shadow-2xl animate-pop">
+            <button onclick="document.getElementById('certificate-modal').style.display = 'none'" class="absolute top-6 right-6 text-gray-300 hover:text-red-500 transition" data-html2canvas-ignore="true"><i data-lucide="x-circle" class="w-10 h-10"></i></button>
+            
+            <div id="cert-branding" class="mb-10 flex flex-col justify-center items-center gap-1 drop-shadow-sm"></div>
+
+            <h2 id="cert-header" class="text-5xl font-black text-x-primary mb-3 tracking-tight"></h2>
+            <h1 id="cert-name" class="text-6xl font-black text-gray-900 my-8 border-b-4 border-x-secondary inline-block pb-4 px-12"></h1>
+            <p id="cert-desc" class="text-2xl text-gray-600 font-medium"></p>
+            
+            <div class="flex justify-center gap-8 my-10">
+                 <div class="text-center group">
+                     <div class="w-16 h-16 rounded-2xl bg-rose-100 text-x-primary flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition"><i data-lucide="check-circle-2" class="w-8 h-8"></i></div>
+                     <p class="text-base font-bold text-gray-500" id="cert-badge-text">Mastered Formatting</p>
+                 </div>
+            </div>
+            <p class="text-sm text-gray-400 mt-10 font-mono">Issued: <span id="cert-date" class="text-gray-600 font-bold"></span></p>
+            
+            <div class="flex gap-4 justify-center mt-10" data-html2canvas-ignore="true">
+                <button onclick="downloadCertificate()" class="bg-gray-900 hover:bg-black text-white font-bold py-4 px-10 rounded-2xl flex items-center gap-3 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1">
+                    <i data-lucide="download"></i> Download PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const appState = { 
+            lang: 'ar', 
+            gender: 'male', 
+            currentSection: 'hero', 
+            completedSections: new Set(), 
+            userName: null, 
+            tempSelection: null,
+            xp: 0
+        };
+
+        const g = (male, female) => appState.gender === 'female' ? female : male;
+
+        const t = {
+            ar: {
+                brand: { name: 'اكس اكاديمي', slogan: 'تعلم التنسيق الشرطي باحترافية' },
+                modal: { t: 'يا هلا بالنشامى!', d: 'اختر هويتك وسجل اسمك لنبدأ الرحلة.', p: 'اسمك الكريم هون..', b: 'يلا نبلش 🚀' },
+                hero: { 
+                    title: 'التنسيق الشرطي (Conditional Formatting)', 
+                    sub: 'الالوان اللي بتحكي قصة', 
+                    desc: 'هاي الرحلة مش بس تلوين وزينة. هون رح نعلمك كيف تخلي الاكسل يراقب البيانات ويعطيك تنبيهات بصرية فورية. رأيي القوي؟ أي تقرير بدون Conditional Formatting هو تقرير ضعيف.',
+                    btn: 'اطلع بالرحلة', 
+                    f1: 'الأساسيات', f1d: 'Highlight Rules والبدايات', 
+                    f2: 'البصريات', f2d: 'Data Bars, Scales & Icons', 
+                    f3: 'الاحتراف', f3d: 'Formulas والمعادلات الذكية',
+                },
+                nav: { hero: 'الاستقبال', p1: '1. الأساسيات والهايلايت', p2: '2. شوف الداتا (Visuals)', p3: '3. ملعب الكبار (Formulas)', p4: '4. نصائح من السوق', quiz: 'تحدي الألوان' },
+                lessons: {
+                    'basics_rules': { 
+                        t: '1.1 القواعد الجاهزة (Highlight Rules)', 
+                        d: 'الداتا الناشفة بتوجع الراس، لّونها عشان تفهمها.',
+                        p: ['Greater/Less Than: يعني "يا اكسل، أي رقم فوق الـ 1000 اضويه احمر".', 'Text Contains: عشان تلاقي كلمة "تأخير" بين مليون كلمة وتلونها أصفر.', 'Between: للرواتب او القيم اللي بالنص.', 'Duplicate Values: كنز! بيكفش التكرار وبيمسح فيه الأرض.'],
+                        s: 'عندك عمود مبيعات، بدك تلون اي رقم اقل من 1000 عشان تعرف الخطر.',
+                        o: ['Highlight > Less Than > 1000', 'Highlight > Greater Than > 1000', 'Data Bars'],
+                        realExample: 'تلوين فواتير الزباين اللي قيمتها عالية جداً عشان نعطيهم اهتمام.',
+                        extra: 'مكانها: Home Tab > Conditional Formatting.'
+                    },
+                    'basics_top': { 
+                        t: '1.2 الترتيب والأولويات (Top/Bottom)', 
+                        d: 'مين الشاطر ومين الكسلان؟',
+                        p: ['Top 10 Items: بيطلعلك افضل 10 مبيعات فوراً.', 'Bottom 10%: بيمسك اضعف اداء، هدول هم المشكلة.', 'Above/Below Average: ممتاز للـ KPI، بدون ما تحسب المتوسط الاكسل بعمله عنك.'],
+                        s: 'المدير طلب منك "أفضل 10 مبيعات" بالتقرير فوراً.',
+                        o: ['Top/Bottom Rules > Top 10 Items', 'Highlight > Greater Than', 'Sort'],
+                        realExample: 'معرفة أعلى 10 طلاب في العلامات لتكريمهم.',
+                        extra: 'ما حدا فاضي يعد ويفتح أرقام، المدير بده يشوف المشكلة من أول نظرة.'
+                    },
+                    'visual_bars': { 
+                        t: '2.1 أشرطة البيانات (Data Bars)', 
+                        d: 'بتخليك تقارن بدون قراءة رقم واحد.',
+                        p: ['خطوط داخل الخلايا، كل ما الرقم كبر، الخط طول.', 'فرع قوي = شريط طويل.', 'Tip احترافي: خلي الارقام مخفية وخلي بس الـ Bars عشان البرستيج.'],
+                        s: 'بدك تقارن مبيعات الفروع بنظرة سريعة، مين الفرع "الوحش" ومين الضعيف.',
+                        o: ['Color Scales', 'Data Bars', 'Icon Sets'],
+                        realExample: 'مقارنة استهلاك الموظفين للميزانية.',
+                        extra: 'بتلاقي خيار Show Bar Only عشان تخفي الرقم.'
+                    },
+                    'visual_icons': { 
+                        t: '2.2 الأيقونات والألوان (Icons & Scales)', 
+                        d: 'اشارات مرور للداتا تبعتك.',
+                        p: ['Icon Sets: سهم اخضر (محقق)، اصفر (قريب)، احمر (بعيد).', 'Color Scales: تدرج حراري، الحامي احمر والبارد ازرق.', 'دائما اربط الايقونة بالـ KPI الحقيقي مش رقم عشوائي.'],
+                        s: 'بدك تحط "صح" اخضر للي حقق الهدف، و "X" احمر للي فشل.',
+                        o: ['Icon Sets', 'Data Bars', 'Highlight Rules'],
+                        realExample: 'لوحة تحكم (Dashboard) للمشاريع: منجز، قيد التنفيذ، متأخر.',
+                        extra: 'لا تستخدم Color Scales على ارقام صغيرة بدون معنى.'
+                    },
+                    'form_basic': { 
+                        t: '3.1 القوة الحقيقية (Custom Formulas)', 
+                        d: 'هون اللعب الصح يا باسل.',
+                        p: ['لما القواعد الجاهزة ما تكفي، بنكتب معادلة.', 'مثال: =A2<B2 (عشان تقارن المبيعات بالهدف).', 'الاكسل بيفحص كل صف لحاله، اذا المعادلة صح بلون.', 'لا تنسى علامة اليساوي = في بداية المعادلة.'],
+                        s: 'بدك تلون المبيعات اللي "أقل من الهدف" (Target) باللون الأحمر.',
+                        o: ['New Rule > Use a formula > =Sales<Target', 'Highlight > Less Than', 'Icon Sets'],
+                        realExample: 'مقارنة المخزون الحالي بحد الطلب.',
+                        extra: 'تأكد انك ما ثبتت الخلية بـ $ عشان يمشي على كل العمود.'
+                    },
+                    'form_adv': { 
+                        t: '3.2 معادلات متقدمة (Dates & Logic)', 
+                        d: 'تواريخ وشروط مركبة.',
+                        p: ['تواريخ: =A2 < TODAY() (تاريخ التسليم انتهى!).', 'AND: =AND(A2<1000, B2="عمان") (مبيعات قليلة والمنطقة عمان).', 'OR: يكفي شرط واحد يتحقق.', 'هذا الحكي بينقذ شركات من غرامات التأخير.'],
+                        s: 'بدك تلون اي مشروع تاريخ تسليمه "انتهى" يعني قبل تاريخ اليوم.',
+                        o: ['=A2 < TODAY()', '=A2 = TODAY()', '=A2 > TODAY()'],
+                        realExample: 'تلوين عقود الموظفين التي ستنتهي هذا الشهر.',
+                        extra: 'الاكسل فيه خيارات جاهزة زي Last Week بس المعادلة اقوى.'
+                    },
+                    'pro_tips': { 
+                        t: '4. نصائح من السوق وأخطاء شائعة', 
+                        d: 'عشان شغلك يكون نظيف.',
+                        p: ['خطأ: تطبيق القاعدة على خلية وحدة بدل العمود.', 'خطأ: كثرة الالوان بدون معنى (بتصير لوحة فنية).', 'نصيحة: خلي كل لون اله رسالة (احمر = خطر).', 'نصيحة: استخدم Rule Manager عشان تعدل براحتك.'],
+                        s: 'زميلك عمل تقرير فيه 10 الوان مختلفة، شو بتنصحه؟',
+                        o: ['Great, colors are nice', 'Reduce colors, give meaning to each', 'Add more colors'],
+                        realExample: 'تقرير الغياب: غياب اكثر من يومين = احمر مباشر.',
+                        extra: 'فكر بالمدير مش بنفسك، هو بده الزبدة.'
+                    }
+                },
+                sim: {
+                    hl_dup: 'Duplicate Values', hl_gt: '> 1000', hl_txt: 'Text "Late"',
+                    vis_bar: 'Data Bars', vis_icon: 'Icon Sets', vis_scale: 'Color Scale',
+                    frm_target: '= Sales < Target', frm_date: '= Date < Today'
+                },
+                common: {
+                    progress: 'المسافة المقطوعة', lesson: 'المحطة', learn: 'شو رح تتعلم؟', task: 'التحدي', 
+                    scenario: 'الموقف:', choose: 'الحل الصح:', placeholder: 'ساحة اللعب..', 
+                    check: 'شيك عالجواب', next: 'اللي بعده', submit: 'سلم الورقة',
+                    correct: 'وحش! إجابة مية مية.', wrong: 'يا رجل وحد الله.. غلط.', 
+                    cert: { h: 'شهادة "نشمي" في التنسيق', s: 'تشهد X Academy بأن النشمي/ة', d: 'أتقن فن التنسيق الشرطي', badge: 'ختم مهارات التلوين' },
+                    realExample: 'مثال من السوق', extraTip: 'خد هالمعلومة'
+                },
+                quiz: { 
+                    t: 'تحدي الألوان النهائي',
+                    qs: [
+                        {t: 'شو الفايدة الرئيسية من Conditional Formatting؟', o: ['Just decoration', 'Spot patterns/issues visually & fast', 'Change font type']},
+                        {t: 'وين بتلاقي زر Conditional Formatting؟', o: ['Insert Tab', 'Data Tab', 'Home Tab']},
+                        {t: 'عشان تلون القيم المكررة (Duplicate)، أي خيار بتختار؟', o: ['Highlight Rules > Duplicate Values', 'Data Bars', 'Top 10 Items']},
+                        {t: 'في الـ Data Bars، شو التيب الاحترافي؟', o: ['Black color', 'Hide numbers (Show Bar Only)', 'Use 3 colors']},
+                        {t: 'شو المعادلة عشان تلون التواريخ اللي فاتت (انتهت)؟', o: ['= A2 > TODAY()', '= A2 < TODAY()', '= TODAY()']},
+                        {t: 'اذا بدك تلون بناءً على شرطين (المنطقة عمان والمبيعات قليلة)، شو بتستخدم؟', o: ['OR', 'AND', 'IF']}
+                    ]
+                }
+            },
+            en: {
+                brand: { name: 'X Academy', slogan: 'Master Conditional Formatting' },
+                modal: { t: 'Hala Habibi!', d: 'Choose your profile & enter your name.', p: 'Your Name here...', b: 'Yalla Let\'s Go 🚀' },
+                hero: { 
+                    title: 'Conditional Formatting', 
+                    sub: 'Colors that tell a story', 
+                    desc: 'This trip isn\'t just decoration. We will teach you how to make Excel watch your data and give you instant visual alerts. My strong opinion? Any report without Conditional Formatting is a weak report.',
+                    btn: 'Start Trip', 
+                    f1: 'Basics', f1d: 'Highlight Rules & Start', 
+                    f2: 'Visuals', f2d: 'Data Bars, Scales & Icons', 
+                    f3: 'Pro', f3d: 'Smart Formulas',
+                },
+                nav: { hero: 'Reception', p1: '1. Basics & Highlight', p2: '2. Visuals', p3: '3. Pro Formulas', p4: '4. Market Tips', quiz: 'Color Challenge' },
+                lessons: {
+                    'basics_rules': { 
+                        t: '1.1 Highlight Rules', 
+                        d: 'Dry data causes headaches, color it to understand it.',
+                        p: ['Greater/Less Than: "Hey Excel, highlight anything > 1000 in red".', 'Text Contains: Find "Late" among millions and make it yellow.', 'Between: For salaries or ranges.', 'Duplicate Values: A treasure! Catches duplicates instantly.'],
+                        s: 'Sales column, you want to color anything < 1000 to see the risk.',
+                        o: ['Highlight > Less Than > 1000', 'Highlight > Greater Than > 1000', 'Data Bars'],
+                        realExample: 'Highlighting high-value invoices to prioritize them.',
+                        extra: 'Location: Home Tab > Conditional Formatting.'
+                    },
+                    'basics_top': { 
+                        t: '1.2 Top/Bottom Rules', 
+                        d: 'Who is the star and who is slacking?',
+                        p: ['Top 10 Items: Shows best 10 sales instantly.', 'Bottom 10%: Catches weakest performance.', 'Above/Below Average: Great for KPIs, Excel calculates average for you.'],
+                        s: 'Manager asked for "Top 10 Sales" immediately.',
+                        o: ['Top/Bottom Rules > Top 10 Items', 'Highlight > Greater Than', 'Sort'],
+                        realExample: 'Identifying top 10 students for awards.',
+                        extra: 'No one has time to count numbers, Manager wants to see the problem at a glance.'
+                    },
+                    'visual_bars': { 
+                        t: '2.1 Data Bars', 
+                        d: 'Compare without reading a single digit.',
+                        p: ['Lines inside cells, bigger number = longer line.', 'Strong branch = long bar.', 'Pro Tip: Hide the numbers and keep only bars for prestige.'],
+                        s: 'Compare branch sales at a glance, who is the "Beast" and who is weak.',
+                        o: ['Color Scales', 'Data Bars', 'Icon Sets'],
+                        realExample: 'Comparing budget consumption.',
+                        extra: 'Find "Show Bar Only" to hide the number.'
+                    },
+                    'visual_icons': { 
+                        t: '2.2 Icons & Scales', 
+                        d: 'Traffic lights for your data.',
+                        p: ['Icon Sets: Green Arrow (Hit), Yellow (Close), Red (Miss).', 'Color Scales: Heatmap.', 'Always link icons to real KPIs, not random numbers.'],
+                        s: 'Put a Green Check for targets met, Red X for failed.',
+                        o: ['Icon Sets', 'Data Bars', 'Highlight Rules'],
+                        realExample: 'Project Dashboard: Done, In Progress, Late.',
+                        extra: 'Don\'t use Color Scales on small meaningless numbers.'
+                    },
+                    'form_basic': { 
+                        t: '3.1 The Real Power (Custom Formulas)', 
+                        d: 'This is the real game, Basel.',
+                        p: ['When ready rules aren\'t enough, we use formulas.', 'Ex: =A2<B2 (Compare Sales to Target).', 'Excel checks row by row.', 'Don\'t forget the = at the start.'],
+                        s: 'Color sales that are "Less than Target" in Red.',
+                        o: ['New Rule > Use a formula > =Sales<Target', 'Highlight > Less Than', 'Icon Sets'],
+                        realExample: 'Comparing Current Stock vs Reorder Level.',
+                        extra: 'Ensure you didn\'t lock the cell with $ so it flows down.'
+                    },
+                    'form_adv': { 
+                        t: '3.2 Advanced Formulas (Dates & Logic)', 
+                        d: 'Dates and complex logic.',
+                        p: ['Dates: =A2 < TODAY() (Deadline passed!).', 'AND: =AND(A2<1000, B2="Amman").', 'OR: Only one condition needed.', 'This saves companies from late fines.'],
+                        s: 'Color any project where deadline is "Passed" (Before today).',
+                        o: ['=A2 < TODAY()', '=A2 = TODAY()', '=A2 > TODAY()'],
+                        realExample: 'Coloring employee contracts ending this month.',
+                        extra: 'Excel has "Last Week" options, but formula is stronger.'
+                    },
+                    'pro_tips': { 
+                        t: '4. Market Tips & Mistakes', 
+                        d: 'Keep your work clean.',
+                        p: ['Mistake: Applying rule to one cell instead of column.', 'Mistake: Too many colors (Art gallery).', 'Tip: Every color must have a message (Red = Danger).', 'Tip: Use Rule Manager to edit.'],
+                        s: 'Colleague made a report with 10 diff colors, advice?',
+                        o: ['Great, colors are nice', 'Reduce colors, give meaning to each', 'Add more colors'],
+                        realExample: 'Attendance Report: > 2 days absence = Red immediately.',
+                        extra: 'Think of the Manager, they want the bottom line.'
+                    }
+                },
+                sim: {
+                    hl_dup: 'Duplicate Values', hl_gt: '> 1000', hl_txt: 'Text "Late"',
+                    vis_bar: 'Data Bars', vis_icon: 'Icon Sets', vis_scale: 'Color Scale',
+                    frm_target: '= Sales < Target', frm_date: '= Date < Today'
+                },
+                common: {
+                    progress: 'Distance', lesson: 'Station', learn: 'What\'s the deal?', task: 'Challenge', 
+                    scenario: 'The Situation:', choose: 'The Right Move:', placeholder: 'Playground..', 
+                    check: 'Check Answer', next: 'Next One', submit: 'Submit Paper',
+                    correct: 'Beast! 100% correct.', wrong: 'Oh man.. try again.',
+                    cert: { h: 'Formatting Certificate', s: 'X Academy Certifies that the Legend', d: 'Mastered Conditional Formatting', badge: 'Coloring Skills' },
+                    realExample: 'Market Example', extraTip: 'Take this tip'
+                },
+                quiz: { 
+                    t: 'Final Color Showdown',
+                    qs: [
+                        {t: 'Main benefit of Conditional Formatting?', o: ['Just decoration', 'Spot patterns/issues visually & fast', 'Change font type']},
+                        {t: 'Where is the button?', o: ['Insert Tab', 'Data Tab', 'Home Tab']},
+                        {t: 'To highlight duplicates?', o: ['Highlight Rules > Duplicate Values', 'Data Bars', 'Top 10 Items']},
+                        {t: 'Pro Tip for Data Bars?', o: ['Black color', 'Hide numbers (Show Bar Only)', 'Use 3 colors']},
+                        {t: 'Formula for passed dates?', o: ['= A2 > TODAY()', '= A2 < TODAY()', '= TODAY()']},
+                        {t: 'For two conditions (Amman AND Low Sales)?', o: ['OR', 'AND', 'IF']}
+                    ]
+                }
+            }
+        };
+
+        const lessonsConfig = {
+            'basics_rules': { correct: 'opt1', icon: 'paintbrush', type: 'basics' },
+            'basics_top': { correct: 'opt1', icon: 'bar-chart', type: 'basics' },
+            'visual_bars': { correct: 'opt2', icon: 'layout', type: 'visuals' },
+            'visual_icons': { correct: 'opt1', icon: 'smile', type: 'visuals' },
+            'form_basic': { correct: 'opt1', icon: 'function-square', type: 'formulas' },
+            'form_adv': { correct: 'opt1', icon: 'calendar', type: 'formulas' },
+            'pro_tips': { correct: 'opt2', icon: 'lightbulb', type: 'none' }
+        };
+
+        window.onload = () => {
+            updateStaticText();
+            showNameModal();
+            lucide.createIcons();
+            const today = new Date();
+            const ukDate = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()}`;
+            document.getElementById('cert-date').textContent = ukDate;
+        };
+
+        function setGender(g) {
+            appState.gender = g;
+            document.querySelectorAll('.gender-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById(`g-${g}`).classList.add('selected');
+        }
+
+        function toggleLanguage() {
+            appState.lang = appState.lang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = appState.lang;
+            document.documentElement.dir = appState.lang === 'ar' ? 'rtl' : 'ltr';
+            updateStaticText(); 
+            renderNav(); 
+            renderContent(appState.currentSection);
+        }
+
+        function updateStaticText() {
+            const T = t[appState.lang];
+            const isAr = appState.lang === 'ar';
+            
+            document.getElementById('lang-text').textContent = isAr ? 'EN' : 'AR';
+            document.getElementById('modal-title').textContent = T.modal.t;
+            document.getElementById('modal-desc').textContent = T.modal.d;
+            document.getElementById('user-name').placeholder = T.modal.p;
+            document.getElementById('modal-btn').textContent = T.modal.b;
+            
+            if(appState.userName) {
+                const welcomeMsg = isAr 
+                    ? `${g('نورت يا', 'نورتي يا')} ${appState.userName}`
+                    : `${T.hero.welcome} ${appState.userName}`;
+                
+                document.getElementById('header-username').textContent = welcomeMsg;
+                document.getElementById('cert-name').textContent = appState.userName;
+            }
+            
+            document.getElementById('progress-text').textContent = Math.round((appState.completedSections.size / 7) * 100) + '%';
+            document.getElementById('progress-label').textContent = T.common.progress;
+            
+            const certTitle = isAr
+                ? `شهادة "${g('نشمي','نشمية')}" في التنسيق`
+                : T.common.cert.h;
+            
+            document.getElementById('cert-header').textContent = certTitle;
+            document.getElementById('cert-desc').innerHTML = T.common.cert.d;
+            document.getElementById('cert-badge-text').textContent = T.common.cert.badge;
+
+            let logoHTML = '';
+            if (isAr) {
+                logoHTML = `<span class="text-x-primary-dark">اكس</span> <span class="text-x-primary">اكاديمي</span>`;
+            } else {
+                logoHTML = `<span class="text-x-secondary bg-rose-100 px-2 py-0.5 rounded-lg border border-rose-200">X</span> <span class="text-x-primary-dark">Academy</span>`;
+            }
+            const sloganHTML = `<span class="text-sm font-medium text-gray-500 tracking-wide mt-1">${T.brand.slogan}</span>`;
+
+            document.getElementById('header-branding').innerHTML = logoHTML;
+            document.getElementById('modal-branding').innerHTML = isAr ? `<div class="text-5xl font-black text-x-primary-dark mb-1">اكس اكاديمي</div>${sloganHTML}` : `<div class="text-5xl font-black flex items-center gap-2"><span class="text-x-secondary bg-rose-100 px-3 py-1 rounded-2xl border-2 border-rose-200">X</span> <span class="text-x-primary-dark">Academy</span></div>${sloganHTML}`;
+            document.getElementById('cert-branding').innerHTML = document.getElementById('modal-branding').innerHTML;
+        }
+        
+        function showNameModal() {
+            document.getElementById('name-modal').style.display = 'flex';
+            document.getElementById('name-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('user-name').value.trim();
+                if(name) {
+                    appState.userName = name;
+                    updateStaticText();
+                    document.getElementById('name-modal').style.display = 'none';
+                    renderNav(); 
+                    renderContent('hero');
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#C4314B', '#fbbf24'] });
+                }
+            });
+        }
+
+        function renderNav() {
+            const T = t[appState.lang].nav;
+            const L = t[appState.lang].lessons;
+            const nav = document.getElementById('lesson-nav');
+            nav.innerHTML = '';
+            
+            const createBtn = (id, title, icon) => {
+                const active = appState.currentSection === id;
+                const done = appState.completedSections.has(id);
+                return `<button onclick="renderContent('${id}')" class="w-full text-start px-5 py-3 rounded-2xl mb-2 flex justify-between transition text-sm font-medium ${active ? 'active-link' : 'bg-gray-50 hover:bg-gray-100 text-gray-700'}">
+                    <span class="flex gap-3 items-center"><i data-lucide="${icon}" class="w-4"></i> ${title}</span>
+                    ${done ? '<i data-lucide="check-circle-2" class="w-5 text-excel-green"></i>' : ''}
+                </button>`;
+            };
+
+            nav.innerHTML += createBtn('hero', T.hero, 'home');
+            
+            nav.innerHTML += `<div class="text-xs font-black text-gray-400 mt-6 mb-3 uppercase px-3 tracking-wider">${T.p1}</div>`;
+            ['basics_rules', 'basics_top'].forEach(k => nav.innerHTML += createBtn(k, L[k].t, 'paintbrush'));
+
+            nav.innerHTML += `<div class="text-xs font-black text-gray-400 mt-6 mb-3 uppercase px-3 tracking-wider">${T.p2}</div>`;
+            ['visual_bars', 'visual_icons'].forEach(k => nav.innerHTML += createBtn(k, L[k].t, 'layout'));
+
+            nav.innerHTML += `<div class="text-xs font-black text-gray-400 mt-6 mb-3 uppercase px-3 tracking-wider">${T.p3}</div>`;
+            ['form_basic', 'form_adv'].forEach(k => nav.innerHTML += createBtn(k, L[k].t, 'function-square'));
+
+             nav.innerHTML += `<div class="text-xs font-black text-gray-400 mt-6 mb-3 uppercase px-3 tracking-wider">${T.p4}</div>`;
+            ['pro_tips'].forEach(k => nav.innerHTML += createBtn(k, L[k].t, 'lightbulb'));
+
+            nav.innerHTML += `<div class="my-4 border-t border-gray-100"></div>`;
+            nav.innerHTML += createBtn('quiz', T.quiz, 'trophy');
+            
+            updateProgress();
+            lucide.createIcons();
+        }
+
+        function updateProgress() {
+            const pct = Math.round((appState.completedSections.size / 7) * 100);
+            const circle = document.getElementById('progress-circle');
+            circle.style.strokeDashoffset = (2 * Math.PI * 42) * (1 - pct/100);
+            document.getElementById('progress-text').textContent = pct + '%';
+        }
+
+        function renderContent(key) {
+            appState.currentSection = key; 
+            appState.tempSelection = null;
+            const container = document.getElementById('content-container');
+            container.classList.remove('animate-fade-in');
+            
+            if(key === 'hero') container.innerHTML = renderHero();
+            else if(key === 'quiz') container.innerHTML = renderQuiz();
+            else container.innerHTML = renderLesson(key);
+            
+            void container.offsetWidth; 
+            container.classList.add('animate-fade-in');
+            renderNav(); 
+            lucide.createIcons();
+            
+            const type = lessonsConfig[key]?.type;
+            if(type === 'basics') initBasicsSim(key);
+            if(type === 'visuals') initVisualsSim(key);
+            if(type === 'formulas') initFormulasSim(key);
+        }
+
+        function renderHero() {
+            const T = t[appState.lang].hero;
+            const isAr = appState.lang === 'ar';
+            const welcomeText = isAr 
+                ? `${g('نورت يا', 'نورتي يا')} <span class="text-x-primary font-bold px-2">${appState.userName||''}</span>`
+                : `${T.welcome} <span class="text-x-primary font-bold px-2">${appState.userName||''}</span>`;
+            
+            let descText = T.desc;
+            if (isAr) {
+                descText = descText.replace('نعلمك', g('نعلمك', 'نعلمكِ')).replace('بدك', g('بدك', 'بدكِ'));
+            }
+
+            return `
+                <div class="text-center py-8 relative z-10">
+                    <div class="flex justify-center gap-4 mb-6">
+                        <div class="w-20 h-20 bg-gradient-to-br from-rose-100 to-pink-200 rounded-3xl flex items-center justify-center text-x-primary shadow-lg animate-float rotate-3"><i data-lucide="palette" class="w-10 h-10"></i></div>
+                    </div>
+                    <h1 class="text-5xl font-black mb-3 text-gray-900 tracking-tight">${T.title}</h1>
+                    <h2 class="text-2xl text-x-primary font-bold mb-6">${T.sub}</h2>
+                    <p class="text-lg text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed glass-panel p-4 rounded-2xl">${welcomeText}, ${descText}</p>
+                    <button onclick="renderContent('basics_rules')" class="bg-gradient-to-r from-x-primary to-rose-600 hover:from-x-primary-dark hover:to-rose-700 text-white font-bold py-4 px-12 rounded-2xl shadow-xl transition transform hover:-translate-y-1 hover:shadow-2xl flex items-center justify-center gap-3 mx-auto text-lg">
+                        ${T.btn} <i data-lucide="${appState.lang==='ar'?'arrow-left':'arrow-right'}"></i>
+                    </button>
+                    <div class="grid md:grid-cols-3 gap-6 mt-12 text-start">
+                        ${[1,2,3].map(i => `
+                            <div class="p-6 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition hover:-translate-y-1 group">
+                                <div class="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center mb-4 group-hover:bg-rose-50 transition"><i data-lucide="${i===1?'paintbrush':i===2?'bar-chart':'function-square'}" class="text-gray-400 group-hover:text-x-primary transition"></i></div>
+                                <h3 class="font-bold text-gray-800 mb-1 text-lg group-hover:text-x-primary transition">${T['f'+i]}</h3>
+                                <p class="text-sm text-gray-500">${T['f'+i+'d']}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLesson(key) {
+            const T = t[appState.lang].common;
+            const L = t[appState.lang].lessons[key];
+            const isDone = appState.completedSections.has(key);
+            const isAr = appState.lang === 'ar';
+            
+            let description = L.d;
+            let scenario = L.s;
+            let pPoints = [...L.p];
+
+            if (isAr) {
+                description = description.replace(/عليك/g, g('عليك', 'عليكِ')).replace(/افهمها/g, g('افهمها', 'افهميها'));
+                scenario = scenario.replace(/طلب منك/g, g('طلب منك', 'طلب منكِ')).replace(/بدك/g, g('بدك', 'بدكِ'));
+            }
+
+            const optionsHTML = L.o.map((optText, idx) => `
+                <button onclick="selectOption('${key}', 'opt${idx+1}')" id="btn-opt${idx+1}" 
+                        class="option-btn w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-transparent bg-gray-50 hover:bg-white hover:border-gray-200 hover:shadow-lg transition-all transform hover:-translate-y-0.5 group">
+                    <div class="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-500 font-bold text-sm group-hover:bg-x-primary group-hover:text-white transition">${idx+1}</div>
+                    <div class="flex-1 text-start" dir="ltr"><span class="font-bold text-gray-700 text-base group-hover:text-gray-900">${optText}</span></div>
+                </button>
+            `).join('');
+
+            return `
+                <div class="space-y-8 relative z-10">
+                    <div class="border-b border-gray-100 pb-6">
+                         <span class="text-x-primary font-bold text-xs uppercase bg-rose-50 px-4 py-2 rounded-full tracking-wide shadow-sm">${T.lesson}</span>
+                        <h2 class="text-4xl font-black mt-4 text-gray-900 leading-tight">${L.t}</h2>
+                        <p class="text-gray-500 mt-2 text-lg font-medium">${description}</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-3xl border border-blue-100 shadow-inner">
+                        <h3 class="font-bold text-xl mb-4 text-blue-900 flex gap-3 items-center"><i data-lucide="book-open" class="text-blue-500"></i> ${isAr ? g('شو رح تتعلم؟', 'شو رح تتعلمي؟') : T.learn}</h3>
+                        <ul class="space-y-3 text-gray-700 text-base">${pPoints.map(p => `<li class="flex items-start gap-3"><i data-lucide="check" class="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0"></i> <span>${p}</span></li>`).join('')}</ul>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <div>
+                                <h4 class="font-bold text-xl mb-3 text-x-primary flex items-center gap-2"><i data-lucide="target"></i> ${T.scenario}</h4>
+                                <div class="bg-amber-50 p-6 rounded-2xl border border-amber-100 text-amber-900 font-medium text-base shadow-sm leading-relaxed">${scenario}</div>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-xl mb-4 text-gray-800 flex items-center gap-2"><i data-lucide="help-circle"></i> ${T.choose}</h4>
+                                <div class="space-y-3" id="options-${key}">${optionsHTML}</div>
+                            </div>
+                        </div>
+                        
+                        ${lessonsConfig[key]?.type !== 'none' ? `
+                        <div class="bg-gray-50 rounded-3xl p-4 border border-gray-200 flex flex-col min-h-[350px] shadow-inner relative overflow-hidden group">
+                             <div class="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition"><i data-lucide="layout-grid" class="w-24 h-24"></i></div>
+                            <div class="bg-white px-4 py-3 rounded-t-2xl border-b flex justify-between items-center text-gray-400 text-xs mb-3 shadow-sm z-10">
+                                <span class="font-mono font-bold tracking-widest uppercase">${T.placeholder}</span>
+                                <div class="flex gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-red-400"></div><div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div><div class="w-2.5 h-2.5 rounded-full bg-green-400"></div></div>
+                            </div>
+                            <div id="sim-container-${key}" class="flex-grow bg-white rounded-b-2xl border p-4 overflow-hidden relative flex flex-col justify-center shadow-sm z-10 transition"></div>
+                        </div>` : ''}
+                    </div>
+
+                    <div id="actions-${key}" class="flex justify-end gap-4 border-t border-gray-100 pt-6 ${isDone?'hidden':''}">
+                        <button onclick="verify('${key}')" class="bg-x-secondary hover:bg-yellow-400 text-gray-900 px-8 py-3 rounded-xl font-bold flex gap-2 shadow-lg transition transform hover:-translate-y-1 hover:shadow-xl">
+                            ${T.check} <i data-lucide="check-square"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="next-container-${key}" class="flex justify-end border-t border-gray-100 pt-6 hidden">
+                         <button onclick="nextLesson('${key}')" class="text-gray-400 hover:text-x-primary text-sm font-bold flex gap-1 items-center">
+                            ${T.next} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- SIMULATORS ---
+        function initBasicsSim(key) {
+            const container = document.getElementById(`sim-container-${key}`);
+            const data = [500, 1200, 800, 1200, 'Late', 950, 2000, 300, 1200];
+            const S = t[appState.lang].sim;
+            
+            container.innerHTML = `
+                <div class="flex gap-2 mb-4 justify-center flex-wrap">
+                    <button onclick="applyBasics('${key}', 'gt')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.hl_gt}</button>
+                    <button onclick="applyBasics('${key}', 'dup')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.hl_dup}</button>
+                    <button onclick="applyBasics('${key}', 'txt')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.hl_txt}</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2" id="sim-grid-${key}">
+                    ${data.map(val => `<div class="cell border rounded-lg p-3 text-center text-sm relative font-mono text-gray-600 bg-white flex items-center justify-center h-12 shadow-sm transition-all duration-300" data-val="${val}">${val}</div>`).join('')}
+                </div>
+            `;
+        }
+
+        function applyBasics(key, type) {
+            document.querySelectorAll(`#sim-grid-${key} .cell`).forEach(el => {
+                const val = el.dataset.val;
+                el.className = 'cell border rounded-lg p-3 text-center text-sm relative font-mono text-gray-700 bg-white transition-all duration-300 flex items-center justify-center h-12 shadow-sm';
+                
+                if (type === 'gt' && parseInt(val) > 1000) el.classList.add('bg-red-100', 'text-red-700', 'border-red-300', 'font-bold');
+                if (type === 'dup' && val == '1200') el.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300', 'font-bold');
+                if (type === 'txt' && val === 'Late') el.classList.add('bg-yellow-100', 'text-yellow-700', 'border-yellow-300', 'font-bold');
+            });
+        }
+
+        function initVisualsSim(key) {
+             const container = document.getElementById(`sim-container-${key}`);
+             const data = [1000, 500, 1500, 200, 800];
+             const S = t[appState.lang].sim;
+             
+             container.innerHTML = `
+                 <div class="flex gap-2 mb-4 justify-center">
+                    <button onclick="applyVisuals('${key}', 'bar')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.vis_bar}</button>
+                    <button onclick="applyVisuals('${key}', 'icon')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.vis_icon}</button>
+                    <button onclick="applyVisuals('${key}', 'scale')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.vis_scale}</button>
+                </div>
+                <div class="space-y-2 w-2/3 mx-auto" id="vis-grid-${key}">
+                    ${data.map(val => `
+                        <div class="cell border rounded-lg h-10 relative overflow-hidden bg-white shadow-sm flex items-center px-3" data-val="${val}">
+                             <span class="relative z-10 font-mono text-sm text-gray-700 w-full flex justify-between items-center">
+                                <span class="val-text">${val}</span>
+                                <span class="icon-slot"></span>
+                             </span>
+                        </div>
+                    `).join('')}
+                </div>
+             `;
+        }
+
+        function applyVisuals(key, type) {
+            document.querySelectorAll(`#vis-grid-${key} .cell`).forEach(el => {
+                const val = parseInt(el.dataset.val);
+                const oldBar = el.querySelector('.cond-bar');
+                if(oldBar) oldBar.remove();
+                el.style.background = 'white';
+                el.querySelector('.icon-slot').innerHTML = '';
+                
+                if (type === 'bar') {
+                     const bar = document.createElement('div');
+                     bar.className = 'cond-bar';
+                     bar.style.width = `${(val/1500)*100}%`;
+                     el.appendChild(bar);
+                }
+                if (type === 'icon') {
+                    const icon = val >= 1000 ? '🟢' : val >= 500 ? '🟡' : '🔴';
+                    el.querySelector('.icon-slot').innerHTML = icon;
+                }
+                if (type === 'scale') {
+                     const opacity = (val/1500);
+                     el.style.background = `rgba(196, 49, 75, ${opacity * 0.5})`;
+                }
+            });
+        }
+
+        function initFormulasSim(key) {
+             const container = document.getElementById(`sim-container-${key}`);
+             const S = t[appState.lang].sim;
+             const sales = 4000;
+             const target = 5000;
+             const date = '2023-01-01'; 
+             
+             container.innerHTML = `
+                 <div class="flex gap-2 mb-4 justify-center">
+                    <button onclick="applyFormulas('${key}', 'target')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.frm_target}</button>
+                    <button onclick="applyFormulas('${key}', 'date')" class="text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-lg border hover:bg-white hover:shadow transition">${S.frm_date}</button>
+                </div>
+                <div class="bg-white rounded-xl border shadow-sm overflow-hidden w-full max-w-xs mx-auto">
+                    <table class="excel-table text-xs">
+                        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+                        <tbody id="frm-body-${key}">
+                            <tr id="row-sales-${key}"><td>Sales</td><td>${sales}</td></tr>
+                            <tr id="row-target-${key}"><td>Target</td><td>${target}</td></tr>
+                            <tr id="row-date-${key}"><td>Deadline</td><td>${date}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="frm-msg-${key}" class="mt-4 text-center text-sm font-bold h-6 text-x-primary"></div>
+             `;
+        }
+
+        function applyFormulas(key, type) {
+             const rowSales = document.getElementById(`row-sales-${key}`);
+             const rowDate = document.getElementById(`row-date-${key}`);
+             const msg = document.getElementById(`frm-msg-${key}`);
+             
+             rowSales.className = '';
+             rowDate.className = '';
+             msg.textContent = '';
+             
+             if(type === 'target') {
+                 rowSales.classList.add('bg-red-100', 'text-red-800');
+                 msg.textContent = 'Sales (4000) < Target (5000) -> TRUE';
+             }
+             if(type === 'date') {
+                 rowDate.classList.add('bg-red-100', 'text-red-800');
+                 msg.textContent = 'Deadline Passed -> TRUE';
+             }
+        }
+
+
+        function selectOption(key, optId) {
+            appState.tempSelection = optId;
+            document.querySelectorAll(`#options-${key} button`).forEach(b => {
+                b.classList.remove('border-x-primary', 'bg-rose-50', 'scale-105', 'shadow-md');
+                b.classList.add('border-transparent', 'bg-gray-50');
+            });
+            const btn = document.getElementById(`btn-${optId}`);
+            btn.classList.remove('border-transparent', 'bg-gray-50');
+            btn.classList.add('border-x-primary', 'bg-rose-50', 'scale-105', 'shadow-md');
+        }
+
+        function verify(key) {
+            const opt = appState.tempSelection;
+            const config = lessonsConfig[key];
+            const isAr = appState.lang === 'ar';
+            if(!opt) { showToast(t[appState.lang].common.wrong, 'error'); return; }
+            
+            if(opt === config.correct) {
+                // Dynamic Praise
+                const praise = isAr ? g('وحش! إجابة مية مية.', 'نشمية! إجابة مية مية.') : t.en.common.correct;
+                showToast(praise, 'success');
+                appState.completedSections.add(key);
+                document.getElementById(`actions-${key}`).classList.add('hidden');
+                document.getElementById(`next-container-${key}`).classList.remove('hidden'); // Reveal fallback button
+                
+                // --- TRIGGER SUCCESS MODAL HERE ---
+                const T = t[appState.lang].common;
+                const L = t[appState.lang].lessons[key];
+                
+                const successTitle = isAr ? g('أبدعت يا وحش! 😍', 'أبدعتي يا نشمية! 😍') : 'Great Job! Keep Going!';
+                document.getElementById('success-title').textContent = successTitle;
+                
+                document.getElementById('lbl-market').textContent = T.realExample;
+                document.getElementById('txt-market').textContent = L.realExample;
+                
+                document.getElementById('lbl-tip').textContent = T.extraTip;
+                document.getElementById('txt-tip').textContent = L.extra;
+                
+                const nextBtnText = T.next;
+                document.getElementById('txt-next-btn').textContent = nextBtnText;
+                
+                // Handle Arrow Direction
+                const icon = document.getElementById('icon-next-btn');
+                icon.setAttribute('data-lucide', isAr ? 'arrow-left' : 'arrow-right');
+                
+                // Button Action
+                const nextBtn = document.getElementById('btn-next-lesson');
+                nextBtn.onclick = () => {
+                     document.getElementById('success-modal').style.display = 'none';
+                     nextLesson(key);
+                };
+
+                document.getElementById('success-modal').style.display = 'flex';
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 }, colors: ['#C4314B', '#fbbf24'] });
+                updateStaticText(); 
+                lucide.createIcons();
+            } else {
+                const fail = isAr ? g('يا رجل وحد الله.. غلط.', 'يا أختي صلي عالنبي.. غلط.') : t.en.common.wrong;
+                showToast(fail, 'error');
+                const btn = document.getElementById(`btn-${opt}`);
+                btn.classList.add('bg-red-50', 'border-red-500');
+                btn.classList.add('animate-pulse');
+                setTimeout(() => {
+                    btn.classList.remove('bg-red-50', 'border-red-500', 'animate-pulse');
+                }, 500);
+            }
+        }
+
+        function nextLesson(curr) {
+            const keys = ['hero', ...Object.keys(lessonsConfig), 'quiz'];
+            const idx = keys.indexOf(curr);
+            if(idx < keys.length-1) renderContent(keys[idx+1]);
+        }
+
+        function renderQuiz() {
+            const Q = t[appState.lang].quiz;
+            return `
+                <div class="max-w-2xl mx-auto py-8 text-center relative z-10">
+                    <h2 class="text-4xl font-black mb-8 text-gray-900 tracking-tight drop-shadow-sm">${Q.t}</h2>
+                    <div class="space-y-5 text-start">
+                        ${Q.qs.map((q, i) => `
+                            <div class="bg-white p-6 rounded-2xl border shadow-sm hover:shadow-md transition group">
+                                <p class="font-bold text-gray-800 mb-4 text-lg group-hover:text-x-primary transition">${i+1}. ${q.t}</p>
+                                <div class="space-y-3 text-sm font-medium text-gray-600" dir="ltr">
+                                    ${q.o.map(opt => `
+                                        <label class="flex items-center gap-4 p-3 bg-gray-50 rounded-xl cursor-pointer hover:bg-rose-50 hover:text-rose-800 transition">
+                                            <input type="radio" name="q${i}" value="${opt}" class="w-5 h-5 accent-x-primary">
+                                            <span>${opt}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button onclick="submitQuiz()" class="mt-10 bg-gradient-to-r from-x-secondary to-yellow-500 hover:to-yellow-600 text-gray-900 font-bold py-4 px-16 rounded-2xl shadow-xl hover:scale-105 transition transform text-lg">${t[appState.lang].common.submit}</button>
+                </div>
+            `;
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            const answers = [1, 2, 0, 1, 1, 1]; 
+            for(let i=0; i<6; i++) {
+                const options = document.getElementsByName(`q${i}`);
+                if(options[answers[i]] && options[answers[i]].checked) score++;
+            }
+
+            const isAr = appState.lang === 'ar';
+
+            if(score >= 4) {
+                appState.completedSections.add('quiz');
+                showToast(isAr ? `نجحت ${g('يا كبير','يا كبيرة')}! النتيجة: ${score}/6` : `Success! Score: ${score}/6`, 'success');
+                document.getElementById('content-container').innerHTML = `
+                    <div class="text-center py-24 animate-pop relative">
+                         <div class="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+                            <i data-lucide="sun" class="w-96 h-96 animate-spin-slow"></i>
+                        </div>
+                        <i data-lucide="medal" class="w-32 h-32 text-gold mx-auto mb-6 drop-shadow-lg animate-float"></i>
+                        <h2 class="text-5xl font-black text-gray-900 mb-2">${isAr ? g('مبروك يا وحش!', 'مبروك يا نشمية!') : 'Congratulations!'}</h2>
+                        <p class="text-2xl text-gray-600 mt-2 font-medium">${isAr ? 'ختمت مهارة التلوين الذكي.' : 'You mastered smart formatting.'}</p>
+                        <button onclick="document.getElementById('certificate-modal').style.display='flex'" class="mt-10 bg-x-primary text-white font-bold py-4 px-10 rounded-2xl shadow-xl hover:scale-105 transition hover:shadow-2xl">${isAr ? 'استلم شهادتك' : 'Get Certificate'}</button>
+                    </div>
+                `;
+                lucide.createIcons();
+                confetti({ particleCount: 150, spread: 100, colors: ['#C4314B', '#fbbf24', '#ffffff'] });
+            } else {
+                showToast(`النتيجة: ${score}/6. ${isAr ? 'لسا بدك شدة حيل!' : 'Try again!'}`, 'error');
+            }
+        }
+
+        function showToast(m, type) {
+            const el = document.createElement('div'); 
+            el.className = `toast ${type}`;
+            el.innerHTML = type === 'success' ? `<i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i> ${m}` : `<i data-lucide="alert-circle" class="w-5 h-5 text-red-500"></i> ${m}`;
+            document.getElementById('toast-container').appendChild(el); 
+            lucide.createIcons();
+            setTimeout(() => el.classList.add('show'), 10);
+            setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3000);
+        }
+
+        function downloadCertificate() {
+            const certificateElement = document.getElementById('certificate-content');
+            certificateElement.style.display = 'block';
+            
+            const originalBoxShadow = certificateElement.style.boxShadow;
+            certificateElement.style.boxShadow = 'none';
+            
+            html2canvas(certificateElement, { 
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                certificateElement.style.boxShadow = originalBoxShadow;
+                const link = document.createElement('a');
+                link.download = `Certificate_${appState.userName}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
